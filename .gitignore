@@ -1,0 +1,27 @@
+# Firebase local configs & secrets (never commit real credentials)
+firebase/.firebaserc
+web/public/firebase-config.js
+android/app/google-services.json
+*.keystore
+*.jks
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Node / Firebase CLI
+node_modules/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+
+# OS / Editor
+.DS_Store
+Thumbs.db
