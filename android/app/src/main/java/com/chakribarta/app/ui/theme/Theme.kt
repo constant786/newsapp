@@ -2,80 +2,96 @@ package com.chakribarta.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val BrandTeal = Color(0xFF0F4C5C)
-val BrandTealDark = Color(0xFF0A3642)
-val SurfaceBg = Color(0xFFF4F6F9)
-val CardWhite = Color(0xFFFFFFFF)
-val InkPrimary = Color(0xFF111827)
-val InkSecondary = Color(0xFF4B5563)
-val DemoBadgeBg = Color(0xFFFEF3C7)
-val DemoBadgeText = Color(0xFF92400E)
-val TypeBadgeBg = Color(0xFFE0F2FE)
-val TypeBadgeText = Color(0xFF0C4A6E)
+val CanvasCharcoal = Color(0xFF101015)
+val CardDark = Color(0xFF1B1B24)
+val CardElevated = Color(0xFF232230)
+val SoftBorder = Color(0xFF343247)
+val TextOffWhite = Color(0xFFF4EFE9)
+val TextMuted = Color(0xFFC2BDCE)
+val AccentLavender = Color(0xFFB29BFF)
+val LavenderSurface = Color(0xFF221F33)
+val LavenderBorder = Color(0xFF473F6B)
+val DemoBadgeBg = Color(0xFF332615)
+val DemoBadgeBorder = Color(0xFF6B4E23)
+val DemoBadgeText = Color(0xFFF5C97B)
 
-private val ChakriBartaColorScheme = lightColorScheme(
-    primary = BrandTeal,
-    onPrimary = Color.White,
-    secondary = Color(0xFF2B6CB0),
-    onSecondary = Color.White,
-    background = SurfaceBg,
-    onBackground = InkPrimary,
-    surface = CardWhite,
-    onSurface = InkPrimary,
-    surfaceVariant = Color(0xFFEEF2F6),
-    onSurfaceVariant = InkSecondary,
-    error = Color(0xFFB91C1C),
-    onError = Color.White
+private val ChakriBartaDarkScheme = darkColorScheme(
+    primary = AccentLavender,
+    onPrimary = CanvasCharcoal,
+    secondary = Color(0xFF8E7AD6),
+    onSecondary = CanvasCharcoal,
+    background = CanvasCharcoal,
+    onBackground = TextOffWhite,
+    surface = CardDark,
+    onSurface = TextOffWhite,
+    surfaceVariant = CardElevated,
+    onSurfaceVariant = TextMuted,
+    outline = SoftBorder,
+    outlineVariant = SoftBorder,
+    error = Color(0xFFF28B82),
+    onError = CanvasCharcoal
 )
 
 private val ChakriBartaTypography = Typography(
     headlineMedium = TextStyle(
         fontSize = 24.sp,
-        lineHeight = 35.sp,
+        lineHeight = 34.sp,
         fontWeight = FontWeight.Bold,
-        color = InkPrimary
+        color = TextOffWhite
+    ),
+    titleLarge = TextStyle(
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        color = TextOffWhite
     ),
     titleMedium = TextStyle(
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
         fontWeight = FontWeight.SemiBold,
-        color = InkPrimary
+        color = TextOffWhite
     ),
     bodyLarge = TextStyle(
-        fontSize = 17.sp,
-        lineHeight = 27.sp,
+        fontSize = 16.sp,
+        lineHeight = 26.sp,
         fontWeight = FontWeight.Normal,
-        color = InkPrimary
+        color = TextMuted
     ),
     bodyMedium = TextStyle(
-        fontSize = 15.sp,
+        fontSize = 14.sp,
         lineHeight = 22.sp,
         fontWeight = FontWeight.Normal,
-        color = InkSecondary
+        color = TextMuted
     ),
     labelLarge = TextStyle(
-        fontSize = 15.sp,
+        fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.SemiBold
     ),
     labelMedium = TextStyle(
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
         fontWeight = FontWeight.SemiBold
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp
     )
 )
 
 @Composable
 fun ChakriBartaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = ChakriBartaColorScheme,
+        colorScheme = ChakriBartaDarkScheme,
         typography = ChakriBartaTypography,
         content = content
     )
