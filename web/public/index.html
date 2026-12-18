@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>চাকরি বার্তা — Owner Admin</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">চ</span>
+      <div>
+        <h1>চাকরি বার্তা Admin</h1>
+        <p class="brand-sub">Private Owner Console</p>
+      </div>
+    </div>
+    <button id="signOutBtn" class="btn btn-ghost hidden" type="button">Sign Out</button>
+  </header>
+
+  <main class="container">
+    <!-- Global status banner (shown only after write/auth returns) -->
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Config error panel -->
+    <section id="configErrorSection" class="card hidden">
+      <h2>Firebase Config Missing</h2>
+      <p>
+        Create <code>web/public/firebase-config.js</code> from
+        <code>web/public/firebase-config.example.js</code> and redeploy Firebase Hosting.
+      </p>
+    </section>
+
+    <!-- Owner Sign-In ONLY (No public signup UI) -->
+    <section id="authSection" class="card auth-card hidden">
+      <h2>Owner Sign In</h2>
+      <p class="muted">
+        Authorized owner access only. Public registration is disabled.
+      </p>
+      <form id="loginForm" novalidate>
+        <label class="field">
+          <span>Owner Email</span>
+          <input id="loginEmail" type="email" autocomplete="username" required placeholder="owner@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+        <button id="loginSubmitBtn" class="btn btn-primary btn-full" type="submit">Sign In</button>
+      </form>
+    </section>
+
+    <!-- Unauthorized signed-in user screen -->
+    <section id="unauthorizedSection" class="card hidden">
+      <h2>Access Denied</h2>
+      <p>
+        Your signed-in account is not the approved owner UID configured in Firestore security rules.
+      </p>
+      <p class="muted">Signed-in UID: <code id="unauthorizedUid"></code></p>
+    </section>
+
+    <!-- Authenticated Owner Workspace -->
+    <div id="adminWorkspace" class="hidden">
+      <div class="workspace-meta">
+        <span>Signed in as <strong id="ownerEmailDisplay"></strong></span>
+        <button id="newNoticeBtn" class="btn btn-secondary btn-sm" type="button">+ Add Notice</button>
+      </div>
+
+      <!-- Mobile-friendly mode tabs -->
+      <nav class="tabs" aria-label="Admin sections">
+        <button class="tab active" data-tab="editor" type="button">Add / Edit</button>
+        <button class="tab" data-tab="preview" type="button">Preview</button>
+        <button class="tab" data-tab="lists" type="button">Published &amp; Drafts</button>
+      </nav>
+
+      <!-- Editor Panel -->
+      <section id="tab-editor" class="card tab-panel">
+        <div class="panel-header">
+          <h2 id="editorHeading">Add Notice</h2>
+          <span id="editingBadge" class="pill pill-neutral">New Draft</span>
+        </div>
+
+        <form id="noticeForm" novalidate>
+          <label class="field">
+            <span>Bengali Headline (বাংলা শিরোনাম) *</span>
+            <input
+              id="headlineBn"
+              type="text"
+              maxlength="240"
+              required
+              placeholder="যেমন: পশ্চিমবঙ্গ পুলিশ কনস্টেবল নিয়োগ ২০২৬"
+            />
+          </label>
+
+          <label class="field">
+            <span>Two-Line Bengali Summary (দুই লাইনের সংক্ষিপ্ত বিবরণ) *</span>
+            <textarea
+              id="summaryBn"
+              rows="3"
+              maxlength="500"
+              required
+              placeholder="লাইন ১: শূন্যপদ বা মূল তথ্য লিখুন।&#10;লাইন ২: আবেদন পদ্ধতি বা পরীক্ষার তথ্য লিখুন।"
+            ></textarea>
+            <small class="hint">Keep to 1–2 concise lines.</small>
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Agency (সংস্থা) *</span>
+              <input id="agency" type="text" maxlength="120" required placeholder="WBPSC / SSC / UPSC / RRB" />
+            </label>
+
+            <label class="field">
+              <span>Notice Type (ধরন) *</span>
+              <select id="type" required>
+                <option value="RECRUITMENT">Recruitment (নিয়োগ)</option>
+                <option value="ADMIT_CARD">Admit Card (অ্যাডমিট কার্ড)</option>
+                <option value="EXAM">Exam (পরীক্ষা)</option>
+                <option value="RESULT">Result (ফলাফল)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="deadline">Optional Deadline (আবেদনের শেষ তারিখ — ঐচ্ছিক)</label>
+            <div class="deadline-row">
+              <input id="deadline" type="date" />
+              <button id="clearDeadlineBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </div>
+            <small class="hint">Leave blank if not explicitly stated in the official notice. Never guess a deadline.</small>
+          </div>
+
+          <label class="field">
+            <span>Official Notice URL (অফিশিয়াল লিংক) *</span>
+            <input
+              id="officialUrl"
+              type="url"
+              maxlength="2048"
+              required
+              placeholder="https://psc.wb.gov.in/..."
+            />
+          </label>
+
+          <label class="checkbox-row">
+            <input id="isDemo" type="checkbox" />
+            <span>Mark as Demo Notice (ডেমো বিজ্ঞপ্তি হিসেবে চিহ্নিত করুন)</span>
+          </label>
+
+          <div class="action-bar">
+            <button id="previewBtn" class="btn btn-secondary" type="button">Preview</button>
+            <button id="saveDraftBtn" class="btn btn-secondary" type="button">Save Draft</button>
+            <button id="publishBtn" class="btn btn-primary" type="button">Publish</button>
+            <button id="unpublishBtn" class="btn btn-danger hidden" type="button">Unpublish to Draft</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Preview Panel -->
+      <section id="tab-preview" class="card tab-panel hidden">
+        <div class="panel-header">
+          <h2>Android Card Preview</h2>
+          <button id="backToEditorBtn" class="btn btn-ghost btn-sm" type="button">Edit Fields</button>
+        </div>
+
+        <div class="phone-preview">
+          <div class="preview-header">
+            <span class="preview-brand">চাকরি বার্তা</span>
+            <span id="previewDemoBadge" class="pill pill-demo hidden">ডেমো বিজ্ঞপ্তি • DEMO</span>
+          </div>
+
+          <div class="preview-badges">
+            <span id="previewTypeBadge" class="pill pill-type">নিয়োগ</span>
+            <span id="previewAgencyBadge" class="pill pill-agency">AGENCY</span>
+          </div>
+
+          <h3 id="previewHeadline" class="preview-headline">বাংলা শিরোনাম এখানে দেখাবে</h3>
+          <p id="previewSummary" class="preview-summary">দুই লাইনের সংক্ষিপ্ত বিবরণ এখানে দেখাবে।</p>
+
+          <div class="preview-meta">
+            <span><strong>শেষ তারিখ:</strong> <span id="previewDeadline">মূল বিজ্ঞপ্তিতে দেখুন</span></span>
+          </div>
+
+          <a id="previewLink" class="btn btn-primary btn-full preview-link" href="#" target="_blank" rel="noopener noreferrer">
+            অফিশিয়াল বিজ্ঞপ্তি দেখুন ↗
+          </a>
+
+          <p class="preview-disclaimer">
+            স্বতন্ত্র উদ্যোগ — এটি কোনো সরকারি পরিষেবা বা সরকারি অ্যাপ নয়।
+          </p>
+        </div>
+
+        <div class="action-bar">
+          <button id="previewPublishBtn" class="btn btn-primary btn-full" type="button">Publish Notice</button>
+        </div>
+      </section>
+
+      <!-- Published & Drafts Lists -->
+      <section id="tab-lists" class="tab-panel hidden">
+        <div class="card">
+          <div class="panel-header">
+            <h2>Published Notices (<span id="publishedCount">0</span>)</h2>
+            <button id="refreshListsBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="publishedList" class="notice-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="panel-header">
+            <h2>Draft Notices (<span id="draftCount">0</span>)</h2>
+          </div>
+          <div id="draftList" class="notice-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Replace this placeholder with your real Firebase Auth UID before deploying.
+    // While left as the placeholder string, ALL owner writes and draft reads are denied.
+    function approvedOwnerUid() {
+      return '__REPLACE_WITH_APPROVED_OWNER_UID__';
+    }
+
+    function isOwner() {
+      return request.auth != null
+        && approvedOwnerUid().size() > 0
+        && !approvedOwnerUid().matches('^__REPLACE_.*')
+        && request.auth.uid == approvedOwnerUid();
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isValidType(val) {
+      return val in ['RECRUITMENT', 'ADMIT_CARD', 'EXAM', 'RESULT'];
+    }
+
+    function isValidUrl(val) {
+      return val is string
+        && val.size() >= 10
+        && val.size() <= 2048
+        && val.matches('^https?://.+');
+    }
+
+    function isValidOptionalDeadline(val) {
+      return val == null
+        || (val is string && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function hasRequiredNoticeFields(data) {
+      return data.keys().hasAll([
+          'headlineBn',
+          'summaryBn',
+          'agency',
+          'type',
+          'deadline',
+          'officialUrl',
+          'isDemo',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.headlineBn, 240)
+        && isNonEmptyString(data.summaryBn, 500)
+        && isNonEmptyString(data.agency, 120)
+        && isValidType(data.type)
+        && isValidOptionalDeadline(data.deadline)
+        && isValidUrl(data.officialUrl)
+        && data.isDemo is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraftNotice(data) {
+      return hasRequiredNoticeFields(data)
+        && data.keys().hasOnly([
+          'headlineBn',
+          'summaryBn',
+          'agency',
+          'type',
+          'deadline',
+          'officialUrl',
+          'isDemo',
+          'createdAt',
+          'updatedAt',
+          'publishedAt'
+        ])
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp)
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    function isValidPublishedNotice(data) {
+      return hasRequiredNoticeFields(data)
+        && data.keys().hasAll(['publishedAt'])
+        && data.keys().hasOnly([
+          'headlineBn',
+          'summaryBn',
+          'agency',
+          'type',
+          'deadline',
+          'officialUrl',
+          'isDemo',
+          'createdAt',
+          'updatedAt',
+          'publishedAt'
+        ])
+        && data.publishedAt is timestamp
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp);
+    }
+
+    // Published notices: public read-only for the Android guest feed; owner-only writes.
+    match /published_notices/{noticeId} {
+      allow get, list: if true;
+      allow create, update: if isOwner() && isValidPublishedNotice(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    // Draft notices: strictly owner-only read and write.
+    match /draft_notices/{noticeId} {
+      allow get, list: if isOwner();
+      allow create, update: if isOwner() && isValidDraftNotice(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    // Deny all other paths by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

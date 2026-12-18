@@ -1,0 +1,15 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "published_notices",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "publishedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
