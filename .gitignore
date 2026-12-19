@@ -1,5 +1,8 @@
 # Firebase local configs & secrets (never commit real credentials)
 firebase/.firebaserc
+firebase-functions/.firebaserc
+firebase-functions/functions/.env
+firebase-functions/functions/.env.local
 web/public/firebase-config.js
 android/app/google-services.json
 *.keystore

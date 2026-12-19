@@ -1,8 +1,13 @@
 package com.chakribarta.app.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.VerticalPager
@@ -38,6 +44,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -46,18 +54,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.chakribarta.app.R
 import com.chakribarta.app.data.NoticeMapper
 import com.chakribarta.app.data.NoticeType
+import com.chakribarta.app.notifications.JobAlertsManager
+import com.chakribarta.app.notifications.NotificationConfig
 import com.chakribarta.app.ui.theme.AccentLavender
 import com.chakribarta.app.ui.theme.CanvasCharcoal
 import com.chakribarta.app.ui.theme.CardDark
@@ -105,7 +118,7 @@ fun FeedScreen(viewModel: FeedViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
@@ -118,13 +131,16 @@ fun FeedScreen(viewModel: FeedViewModel) {
                         )
                     }
 
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.refresh_button),
-                            tint = TextMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        JobAlertsSwitch()
+                        IconButton(onClick = { viewModel.refresh() }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.refresh_button),
+                                tint = TextMuted,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
 
@@ -246,6 +262,87 @@ fun FeedScreen(viewModel: FeedViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun JobAlertsSwitch() {
+    val context = LocalContext.current
+    val hasNotificationPermission = {
+        !NotificationConfig.requiresRuntimePermission(Build.VERSION.SDK_INT) ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    var alertsEnabled by remember {
+        mutableStateOf(JobAlertsManager.isEnabled(context) && hasNotificationPermission())
+    }
+    var isUpdating by remember { mutableStateOf(false) }
+
+    val applySubscription: (Boolean) -> Unit = { targetEnabled ->
+        isUpdating = true
+        JobAlertsManager.setEnabled(context, targetEnabled) { ok ->
+            if (ok) {
+                alertsEnabled = targetEnabled
+            } else {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.alerts_update_failed),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            isUpdating = false
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            applySubscription(true)
+        } else {
+            alertsEnabled = false
+            Toast.makeText(
+                context,
+                context.getString(R.string.alerts_permission_denied),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(end = 2.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.alerts_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (alertsEnabled) AccentLavender else TextMuted
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Switch(
+            checked = alertsEnabled,
+            enabled = !isUpdating,
+            onCheckedChange = { wantEnabled ->
+                if (!wantEnabled) {
+                    applySubscription(false)
+                } else if (hasNotificationPermission()) {
+                    applySubscription(true)
+                } else {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            modifier = Modifier.scale(0.8f),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = CanvasCharcoal,
+                checkedTrackColor = AccentLavender,
+                uncheckedThumbColor = TextMuted,
+                uncheckedTrackColor = CardDark,
+                uncheckedBorderColor = SoftBorder
+            )
+        )
     }
 }
 

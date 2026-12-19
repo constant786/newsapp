@@ -1,0 +1,17 @@
+{
+  "name": "chakri-barta-notifications-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-side FCM push notifications for newly published Chakri Barta notices",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test tests/notification-logic.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.1",
+    "firebase-functions": "^6.1.1"
+  }
+}

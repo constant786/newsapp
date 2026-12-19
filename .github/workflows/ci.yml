@@ -21,6 +21,20 @@ jobs:
       - name: Run web notice logic tests
         run: npm test
 
+  cloud-functions-tests:
+    name: Cloud Functions Push Notification Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase-functions/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Cloud Functions notification logic tests
+        run: npm test
+
   firestore-rules-tests:
     name: Firestore Security Rules Tests
     runs-on: ubuntu-latest

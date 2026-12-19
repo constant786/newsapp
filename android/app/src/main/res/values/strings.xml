@@ -22,4 +22,9 @@
     <string name="refresh_button">Refresh</string>
     <string name="swipe_hint">Swipe up for next notice</string>
     <string name="invalid_url_toast">Could not open the official notice link.</string>
+    <string name="alerts_label">Alerts</string>
+    <string name="alerts_channel_name">Job updates</string>
+    <string name="alerts_channel_description">Notifications for newly published Chakri Barta notices.</string>
+    <string name="alerts_permission_denied">Notification permission is required to enable alerts.</string>
+    <string name="alerts_update_failed">Could not update alert preference. Check your connection and try again.</string>
 </resources>
