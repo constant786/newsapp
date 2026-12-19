@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -34,20 +35,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,12 +60,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -77,8 +84,9 @@ import com.chakribarta.app.ui.theme.CardDark
 import com.chakribarta.app.ui.theme.SoftBorder
 import com.chakribarta.app.ui.theme.TextMuted
 import com.chakribarta.app.ui.theme.TextOffWhite
+import kotlinx.coroutines.launch
 
-private enum class FeedFilter(
+internal enum class FeedFilter(
     @StringRes val labelRes: Int,
     val noticeType: NoticeType?
 ) {
@@ -89,184 +97,14 @@ private enum class FeedFilter(
     RESULTS(R.string.filter_results, NoticeType.RESULT)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun FeedScreen(viewModel: FeedViewModel) {
-    val state by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
-    var selectedFilter by rememberSaveable { mutableStateOf(FeedFilter.ALL) }
-
-    val filteredNotices = if (selectedFilter.noticeType == null) {
-        state.notices
-    } else {
-        state.notices.filter { it.type == selectedFilter.noticeType }
-    }
-
-    Scaffold(
-        containerColor = CanvasCharcoal,
-        topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(CanvasCharcoal)
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = TextOffWhite
-                        )
-                        Text(
-                            text = stringResource(R.string.app_tagline),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextMuted
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        JobAlertsSwitch()
-                        IconButton(onClick = { viewModel.refresh() }) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.refresh_button),
-                                tint = TextMuted,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Compact filter chips mapped to existing NoticeType values
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(FeedFilter.entries) { filter ->
-                        val isSelected = filter == selectedFilter
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (isSelected) AccentLavender else CardDark,
-                            border = BorderStroke(1.dp, if (isSelected) AccentLavender else SoftBorder),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable { selectedFilter = filter }
-                        ) {
-                            Text(
-                                text = stringResource(filter.labelRes),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isSelected) CanvasCharcoal else TextMuted,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = SoftBorder.copy(alpha = 0.55f))
-            }
-        },
-        bottomBar = {
-            Surface(
-                color = CanvasCharcoal,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    HorizontalDivider(color = SoftBorder.copy(alpha = 0.45f))
-                    Text(
-                        text = stringResource(R.string.independent_disclaimer),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextMuted.copy(alpha = 0.8f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(CanvasCharcoal)
-        ) {
-            when {
-                state.isLoading -> {
-                    LoadingState()
-                }
-
-                state.errorMessage != null && state.notices.isEmpty() -> {
-                    ErrorState(onRetry = { viewModel.refresh() })
-                }
-
-                filteredNotices.isEmpty() -> {
-                    EmptyState(
-                        isFiltered = selectedFilter != FeedFilter.ALL,
-                        onRefresh = { viewModel.refresh() }
-                    )
-                }
-
-                else -> {
-                    key(selectedFilter) {
-                        val pagerState = rememberPagerState(pageCount = { filteredNotices.size })
-                        val newestId = filteredNotices.firstOrNull()?.id
-                        LaunchedEffect(newestId) {
-                            if (newestId != null && pagerState.currentPage != 0) {
-                                pagerState.animateScrollToPage(0)
-                            }
-                        }
-
-                        VerticalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize()
-                        ) { page ->
-                            val notice = filteredNotices[page]
-                            NoticeCard(
-                                notice = notice,
-                                position = page,
-                                totalCount = filteredNotices.size,
-                                onOpenOfficialUrl = { url ->
-                                    if (NoticeMapper.isValidHttpUrl(url)) {
-                                        runCatching {
-                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                            context.startActivity(intent)
-                                        }.onFailure {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.invalid_url_toast),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.invalid_url_toast),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+private data class JobAlertsUiController(
+    val alertsEnabled: Boolean,
+    val isUpdating: Boolean,
+    val onToggle: (Boolean) -> Unit
+)
 
 @Composable
-private fun JobAlertsSwitch() {
+private fun rememberJobAlertsController(): JobAlertsUiController {
     val context = LocalContext.current
     val hasNotificationPermission = {
         !NotificationConfig.requiresRuntimePermission(Build.VERSION.SDK_INT) ||
@@ -312,6 +150,253 @@ private fun JobAlertsSwitch() {
         }
     }
 
+    return JobAlertsUiController(
+        alertsEnabled = alertsEnabled,
+        isUpdating = isUpdating,
+        onToggle = { wantEnabled ->
+            if (!wantEnabled) {
+                applySubscription(false)
+            } else if (hasNotificationPermission()) {
+                applySubscription(true)
+            } else {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FeedScreen(viewModel: FeedViewModel) {
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var selectedFilter by rememberSaveable { mutableStateOf(FeedFilter.ALL) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val coroutineScope = rememberCoroutineScope()
+    val alertsController = rememberJobAlertsController()
+
+    BackHandler(enabled = drawerState.isOpen) {
+        coroutineScope.launch { drawerState.close() }
+    }
+
+    val filteredNotices = if (selectedFilter.noticeType == null) {
+        state.notices
+    } else {
+        state.notices.filter { it.type == selectedFilter.noticeType }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = drawerState.isOpen,
+        scrimColor = Color.Black.copy(alpha = 0.65f),
+        drawerContent = {
+            ChakriBartaDrawerSheet(
+                selectedFilter = selectedFilter,
+                alertsEnabled = alertsController.alertsEnabled,
+                alertsUpdating = alertsController.isUpdating,
+                onToggleAlerts = alertsController.onToggle,
+                onSelectCategory = { filter ->
+                    selectedFilter = filter
+                    coroutineScope.launch { drawerState.close() }
+                },
+                onClose = {
+                    coroutineScope.launch { drawerState.close() }
+                }
+            )
+        }
+    ) {
+        Scaffold(
+            containerColor = CanvasCharcoal,
+            topBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CanvasCharcoal)
+                        .statusBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 6.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    coroutineScope.launch { drawerState.open() }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Menu,
+                                    contentDescription = stringResource(R.string.drawer_open),
+                                    tint = TextOffWhite,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextOffWhite
+                                )
+                                Text(
+                                    text = stringResource(R.string.app_tagline),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TextMuted
+                                )
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            JobAlertsSwitch(
+                                alertsEnabled = alertsController.alertsEnabled,
+                                isUpdating = alertsController.isUpdating,
+                                onToggle = alertsController.onToggle
+                            )
+                            IconButton(onClick = { viewModel.refresh() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = stringResource(R.string.refresh_button),
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Compact filter chips mapped to existing NoticeType values
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(FeedFilter.entries) { filter ->
+                            val isSelected = filter == selectedFilter
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (isSelected) AccentLavender else CardDark,
+                                border = BorderStroke(1.dp, if (isSelected) AccentLavender else SoftBorder),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { selectedFilter = filter }
+                            ) {
+                                Text(
+                                    text = stringResource(filter.labelRes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) CanvasCharcoal else TextMuted,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = SoftBorder.copy(alpha = 0.55f))
+                }
+            },
+            bottomBar = {
+                Surface(
+                    color = CanvasCharcoal,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        HorizontalDivider(color = SoftBorder.copy(alpha = 0.45f))
+                        Text(
+                            text = stringResource(R.string.independent_disclaimer),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextMuted.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(CanvasCharcoal)
+            ) {
+                when {
+                    state.isLoading -> {
+                        LoadingState()
+                    }
+
+                    state.errorMessage != null && state.notices.isEmpty() -> {
+                        ErrorState(onRetry = { viewModel.refresh() })
+                    }
+
+                    filteredNotices.isEmpty() -> {
+                        EmptyState(
+                            isFiltered = selectedFilter != FeedFilter.ALL,
+                            onRefresh = { viewModel.refresh() }
+                        )
+                    }
+
+                    else -> {
+                        key(selectedFilter) {
+                            val pagerState = rememberPagerState(pageCount = { filteredNotices.size })
+                            val newestId = filteredNotices.firstOrNull()?.id
+                            LaunchedEffect(newestId) {
+                                if (newestId != null && pagerState.currentPage != 0) {
+                                    pagerState.animateScrollToPage(0)
+                                }
+                            }
+
+                            VerticalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize()
+                            ) { page ->
+                                val notice = filteredNotices[page]
+                                NoticeCard(
+                                    notice = notice,
+                                    position = page,
+                                    totalCount = filteredNotices.size,
+                                    onOpenOfficialUrl = { url ->
+                                        if (NoticeMapper.isValidHttpUrl(url)) {
+                                            runCatching {
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                                context.startActivity(intent)
+                                            }.onFailure {
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.invalid_url_toast),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.invalid_url_toast),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JobAlertsSwitch(
+    alertsEnabled: Boolean,
+    isUpdating: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(end = 2.dp)
@@ -325,15 +410,7 @@ private fun JobAlertsSwitch() {
         Switch(
             checked = alertsEnabled,
             enabled = !isUpdating,
-            onCheckedChange = { wantEnabled ->
-                if (!wantEnabled) {
-                    applySubscription(false)
-                } else if (hasNotificationPermission()) {
-                    applySubscription(true)
-                } else {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            },
+            onCheckedChange = onToggle,
             modifier = Modifier.scale(0.8f),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = CanvasCharcoal,

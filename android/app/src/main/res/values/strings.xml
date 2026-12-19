@@ -27,4 +27,9 @@
     <string name="alerts_channel_description">Notifications for newly published Chakri Barta notices.</string>
     <string name="alerts_permission_denied">Notification permission is required to enable alerts.</string>
     <string name="alerts_update_failed">Could not update alert preference. Check your connection and try again.</string>
+    <string name="drawer_open">Open menu</string>
+    <string name="drawer_close">Close menu</string>
+    <string name="drawer_job_alerts_title">Job Alerts</string>
+    <string name="drawer_job_alerts_subtitle">Get notified when new notices are published.</string>
+    <string name="drawer_browse_category_title">Browse by category</string>
 </resources>
